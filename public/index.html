@@ -116,6 +116,76 @@
     .tap-hint[hidden] { display: none; }
     .tap-hint.fade { opacity: 0; }
     .contact { min-height: 70vh; }
+
+    /* ---- Project screenshots: a small cycling reel in the same 1px line as the shelf; click to enlarge ---- */
+    /* each reel sets --ratio (its screenshots' width / height) and --reel-w (its width), so tall and wide apps both show whole */
+    .reel { width: min(100%, var(--reel-w, 360px)); margin: 4px 0 20px; }
+    .reel-frame {
+      display: block; width: 100%; padding: 0; text-align: left; font: inherit; color: inherit;
+      border: 1px solid var(--line); background: var(--bg); cursor: zoom-in;
+      box-shadow: 0 0 0 0 var(--line); transition: transform 250ms ease, box-shadow 250ms ease;
+    }
+    .reel-frame:hover { transform: translateY(-2px); box-shadow: 4px 4px 0 0 var(--line); }
+    .reel-frame:active { transform: translateY(0); box-shadow: 1px 1px 0 0 var(--line); }
+    .reel-frame:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+    .reel-bar {
+      display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      font: 600 11px/1.2 var(--font-head); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+    }
+    .reel-label { transition: opacity 250ms ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reel-label.swap { opacity: 0; }
+    .reel-count { font-variant-numeric: tabular-nums; flex: none; }
+    .reel-count b { color: var(--text); font-weight: 700; }
+    .reel-stage { position: relative; display: block; aspect-ratio: var(--ratio, 16 / 10); overflow: hidden; background: var(--stage-bg, var(--bg)); }
+    /* the slides sit side by side on a strip that glides one slide over at a time */
+    .reel-track { display: flex; height: 100%; transition: transform 1400ms cubic-bezier(0.65, 0, 0.35, 1); will-change: transform; }
+    .reel-track.snap { transition: none; }
+    .reel-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .reel-dots { display: flex; gap: 0; margin-top: 2px; margin-left: -8px; }
+    .reel-dots button {
+      height: 44px; padding: 0 8px; border: 0; background: none; cursor: pointer;   /* 44px tall, at least 24px wide */
+      display: flex; align-items: center;
+    }
+    .reel-dots button span {
+      position: relative; display: block; width: 7px; height: 7px; border: 1px solid var(--line); border-radius: 999px;
+      overflow: hidden; transition: width 300ms ease, background-color 200ms ease;
+    }
+    .reel-dots button:hover span { background: var(--line); }
+    /* The active dot is a pill that fills while its slide is up; the slide changes when it's full.
+       The fill is a gradient edge at a fractional position with a 1px soft edge, so a slow fill glides
+       smoothly instead of jumping a whole pixel at a time. */
+    @property --reel-p { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+    .reel-dots button[aria-current="true"] span {
+      width: 30px;
+      background: linear-gradient(90deg, var(--line) calc(var(--reel-p) - 1px), transparent var(--reel-p));
+      animation: reel-fill var(--reel-time, 4s) linear forwards;
+    }
+    .reel.paused .reel-dots span { animation-play-state: paused; }
+    .reel.stopped .reel-dots span, .reel.still .reel-dots span { animation: none; --reel-p: 100%; }
+    .reel-dots button:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
+    @keyframes reel-fill { from { --reel-p: 0%; } to { --reel-p: 100%; } }
+    @media (prefers-reduced-motion: reduce) {
+      .reel-frame, .reel-frame:hover { transition: none; transform: none; }
+      .reel-track { transition: none; }
+    }
+
+    .viewer { border: 1px solid var(--line); padding: 0; background: var(--bg); color: var(--text); max-width: min(94vw, 1400px); max-height: 92vh; overflow: auto; }
+    .viewer::backdrop { background: rgba(12, 12, 13, 0.72); }
+    .viewer img { display: block; max-width: 100%; max-height: calc(92vh - 64px); width: auto; height: auto; margin: 0 auto; }
+    .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+    .viewer-bar p { margin: 0; font: 600 14px/1.3 var(--font-head); color: var(--muted); }
+    .viewer-close {
+      min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+      background: none; border: 1px solid transparent; color: var(--text); cursor: pointer; transition: border-color 150ms ease;
+    }
+    .viewer-close:hover { border-color: var(--line); }
+    .viewer-close:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .viewer[open] { animation: viewer-in 200ms ease-out; }
+      @keyframes viewer-in { from { opacity: 0; transform: translateY(8px); } }
+    }
     svg .holo-fill { fill: var(--holo); }
     svg .holo-stop { stop-color: var(--holo); }
 
@@ -130,7 +200,7 @@
       section.project { min-height: 75vh; padding-block: 24px; scroll-margin-top: 44vh; scroll-margin-top: 44svh; }   /* land below the shelf panel */
       /* the project's links right after its description, so they're on screen when you tap its object */
       section.project > .links { order: 1; margin-bottom: 16px; }
-      section.project > :is(ul.points, .tags) { order: 2; }
+      section.project > :is(.reel, ul.points, .tags) { order: 2; }
       .counter { right: 16px; bottom: 12px; font-size: 13px; }
     }
   </style>
@@ -149,6 +219,20 @@
         <p class="eyebrow">01 / Finance</p>
         <h2>Financial Calculator</h2>
         <p>An open-source, offline financial calculator with the keystroke model of a classic business calculator, rebuilt with the features I always wished the physical one had.</p>
+        <figure class="reel" style="--ratio: 892 / 1832; --reel-w: 180px; --stage-bg: #F2F1EC" aria-roledescription="carousel" aria-label="Financial Calculator screenshots">
+          <button type="button" class="reel-frame">
+            <span class="reel-bar" aria-hidden="true"><span class="reel-label"></span><span class="reel-count"></span></span>
+            <span class="reel-stage"><span class="reel-track">
+              <img src="shots/fc-classic-180.webp" srcset="shots/fc-classic-180.webp 1x, shots/fc-classic-360.webp 2x" width="180" height="370" decoding="async" alt=""
+                   data-full="shots/fc-classic.webp" data-label="Mortgage" data-desc="The calculator after solving a 30-year, $300,000 mortgage: a monthly payment of 1,798.65">
+              <img src="shots/fc-back-180.webp" srcset="shots/fc-back-180.webp 1x, shots/fc-back-360.webp 2x" width="180" height="370" loading="lazy" decoding="async" alt=""
+                   data-full="shots/fc-back.webp" data-label="Themes" data-desc="The back of the case, where you pick a theme or set your own colors">
+              <img src="shots/fc-midnight-180.webp" srcset="shots/fc-midnight-180.webp 1x, shots/fc-midnight-360.webp 2x" width="180" height="370" loading="lazy" decoding="async" alt=""
+                   data-full="shots/fc-midnight.webp" data-label="Midnight" data-desc="The same mortgage calculation in the Midnight theme">
+            </span></span>
+          </button>
+          <div class="reel-dots" role="group" aria-label="Choose a screenshot"></div>
+        </figure>
         <ul class="points">
           <li>Undo, history, copy/paste, and a Define key that explains every function</li>
           <li>TypeScript engine with automated reference tests</li>
@@ -162,6 +246,18 @@
         <p class="eyebrow">02 / Investing</p>
         <h2>Portfolio Optimizer</h2>
         <p>A web app for mean-variance portfolio optimization and walk-forward backtesting, built so the results can't cheat by peeking at future prices.</p>
+        <figure class="reel" style="--ratio: 2880 / 2000; --reel-w: 400px; --stage-bg: #FFFFFF" aria-roledescription="carousel" aria-label="Portfolio Optimizer screenshots">
+          <button type="button" class="reel-frame">
+            <span class="reel-bar" aria-hidden="true"><span class="reel-label"></span><span class="reel-count"></span></span>
+            <span class="reel-stage"><span class="reel-track">
+              <img src="shots/po-optimize-400.webp" srcset="shots/po-optimize-400.webp 1x, shots/po-optimize-800.webp 2x" width="400" height="278" decoding="async" alt=""
+                   data-full="shots/po-optimize.webp" data-label="Efficient frontier" data-desc="The Optimize view: 3,000 sampled portfolios of SPY, TLT, GLD and QQQ, the efficient frontier, the max Sharpe and minimum volatility picks, and their weights">
+              <img src="shots/po-backtest-400.webp" srcset="shots/po-backtest-400.webp 1x, shots/po-backtest-800.webp 2x" width="400" height="278" loading="lazy" decoding="async" alt=""
+                   data-full="shots/po-backtest.webp" data-label="Backtest" data-desc="The Backtest view: growth of $1 and drawdowns for each strategy against SPY over 10 years, with a performance table">
+            </span></span>
+          </button>
+          <div class="reel-dots" role="group" aria-label="Choose a screenshot"></div>
+        </figure>
         <ul class="points">
           <li>Max-Sharpe, min-volatility, and efficient-frontier portfolios</li>
           <li>Walk-forward backtests with transaction costs and no lookahead</li>
@@ -174,8 +270,7 @@
       <section class="project" id="dcf-model">
         <p class="eyebrow">03 / Valuation</p>
         <h2>DCF Model</h2>
-        <p>A discounted-cash-flow research pipeline and cost-of-capital dashboard that pulls real market and fundamentals data to estimate CAPM and WACC.</p>
-        <ul class="points">
+        <p>A discounted-cash-flow research pipeline and cost-of-capital dashboard that pulls real market and fundamentals data to estimate CAPM and WACC.</p>        <ul class="points">
           <li>WRDS / CRSP, Compustat, and FRED data connections</li>
           <li>Web dashboard for ticker, date range, and benchmark selection</li>
           <li>Jupyter notebooks for the underlying analysis</li>
@@ -236,6 +331,106 @@
       <p class="tap-hint" hidden>Tap an object to open its project</p>
     </aside>
   </div>
+
+  <!-- Screenshot viewer: opened by clicking a screenshot reel -->
+  <dialog class="viewer" aria-labelledby="viewer-caption">
+    <div class="viewer-bar">
+      <p id="viewer-caption"></p>
+      <button type="button" class="viewer-close" aria-label="Close screenshot">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <img alt="">
+  </dialog>
+  <script>
+    // Screenshot reels: each slide stays up while its dot fills, then crossfades to the next.
+    // Paused while hovered or focused, while off screen, while the tab is hidden, and while the viewer
+    // is open. Picking a dot stops it for good (the visitor took over). Reduced motion: never auto-advances.
+    (() => {
+      const SLIDE_TIME = 6;     // seconds each screenshot stays up (the glide to the next one takes 1.4s of it)
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const viewer = document.querySelector('.viewer');
+      const vImg = viewer.querySelector('img'), vCaption = viewer.querySelector('#viewer-caption');
+      const pad = n => String(n).padStart(2, '0');
+      let openReel = null;
+
+      document.querySelectorAll('.reel').forEach(reel => {
+        const frame = reel.querySelector('.reel-frame'), track = reel.querySelector('.reel-track');
+        const slides = [...track.querySelectorAll('img')];
+        // a copy of the first slide at the end, so the last slide glides forward into it and the loop has no rewind
+        const loopCopy = slides[0].cloneNode(); loopCopy.setAttribute('aria-hidden', 'true'); loopCopy.removeAttribute('loading');
+        track.appendChild(loopCopy);
+        const moveTo = (n, snap) => {
+          track.classList.toggle('snap', !!snap);
+          track.style.transform = `translateX(${-100 * n}%)`;
+          if (snap) void track.offsetWidth;   // apply the jump before transitions come back
+        };
+        const label = reel.querySelector('.reel-label'), count = reel.querySelector('.reel-count'), dotBox = reel.querySelector('.reel-dots');
+        const name = reel.getAttribute('aria-label').replace(/ screenshots$/, '');
+        reel.style.setProperty('--reel-time', SLIDE_TIME + 's');
+        reel.classList.toggle('still', still);
+        let i = 0, hovered = false, focused = false, visible = false;
+
+        const dots = slides.map((s, n) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('aria-label', `Show screenshot ${n + 1} of ${slides.length}: ${s.dataset.label}`);
+          b.innerHTML = '<span></span>';
+          b.addEventListener('click', () => { reel.classList.add('stopped'); show(n); });
+          dotBox.appendChild(b);
+          return b;
+        });
+        // the slide changes when the active dot finishes filling, so pausing the fill pauses the reel
+        dotBox.addEventListener('animationend', () => show((i + 1) % slides.length, true));
+        // after gliding onto the copy of the first slide, jump (invisibly) back to the real first slide
+        track.addEventListener('transitionend', e => { if (e.target === track && i === 0) moveTo(0, true); });
+
+        function show(n, auto) {
+          slides[i].setAttribute('aria-hidden', 'true');
+          const wrap = auto && n === 0 && i === slides.length - 1;
+          i = n;
+          slides[i].removeAttribute('aria-hidden');
+          moveTo(wrap ? slides.length : i, still);
+          dots.forEach((d, k) => d.setAttribute('aria-current', k === i ? 'true' : 'false'));
+          label.classList.add('swap');
+          setTimeout(() => { label.textContent = slides[i].dataset.label; label.classList.remove('swap'); }, 200);
+          count.innerHTML = `<b>${pad(i + 1)}</b> / ${pad(slides.length)}`;
+          frame.setAttribute('aria-label', `Enlarge screenshot: ${slides[i].dataset.desc}`);
+        }
+        function update() {
+          reel.classList.toggle('paused', hovered || focused || !visible || document.hidden || openReel === reel);
+        }
+        slides.forEach((s, k) => k && s.setAttribute('aria-hidden', 'true'));
+        label.textContent = slides[0].dataset.label;
+        show(0);
+
+        reel.addEventListener('pointerenter', () => { hovered = true; update(); });
+        reel.addEventListener('pointerleave', () => { hovered = false; update(); });
+        reel.addEventListener('focusin', () => { focused = true; update(); });
+        reel.addEventListener('focusout', e => { if (!reel.contains(e.relatedTarget)) { focused = false; update(); } });
+        new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }, { threshold: 0.4 }).observe(reel);
+        document.addEventListener('visibilitychange', update);
+        reel.update = update;
+
+        frame.addEventListener('click', () => {
+          if (!viewer.showModal) return;
+          openReel = reel; update();
+          vImg.src = slides[i].dataset.full;
+          vImg.alt = slides[i].dataset.desc;
+          vCaption.textContent = `${name}: ${slides[i].dataset.label}`;
+          viewer.showModal();
+        });
+      });
+
+      viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
+      viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });   // click outside the image
+      viewer.addEventListener('close', () => {
+        vImg.removeAttribute('src');
+        const r = openReel; openReel = null;
+        if (r) { r.querySelector('.reel-frame').focus(); r.update(); }
+      });
+    })();
+  </script>
 
   <script>
     // =====================================================================
